@@ -12,7 +12,12 @@ var T = {
     s2_t:"Web development",s2_d:"Websites coded from scratch with clean HTML, CSS and JavaScript, fast on any screen.",
     s3_t:"App programming",s3_d:"Apps designed and built from the first sketch to a working screen.",
     h_stack:"Languages I write",h_contact:"Say hello",contact_big:"Got an idea for a site or an app? Tell me about it.",
-    f_name:"Your name",f_email:"Your email",f_msg:"Your message",f_email_btn:"Send by email",f_wa_btn:"Send on WhatsApp",top:"Back to top",
+    f_name:"Your name",f_email:"Your email",f_msg:"Your message",f_email_btn:"Send by email",f_wa_btn:"Send on WhatsApp",top:"Back to top",visits:"visits",nav_tips:"Tips",h_process:"How I work",
+    w1_t:"We talk",w1_d:"You tell me the idea, who it is for, and when you need it.",
+    w2_t:"Plan",w2_d:"I send a short plan with the pages, the steps and the price before any code.",
+    w3_t:"Build",w3_d:"I build it and send you a live link to try, so you watch it come together.",
+    w4_t:"Hand over",w4_d:"You get the files and the logins, and I stay around for fixes after launch.",
+    h_tools:"Tools I use",h_tips:"Tips & notes",tips_empty:"Short tips about programming will appear here.",wa_label:"Chat on WhatsApp",read_more:"Read the post →",
     ok_mail:"Opening your email app…",ok_wa:"Opening WhatsApp…",ok_tg:"Message copied. Paste it into the Telegram chat that just opened.",
     bad:"Please fill in every field with a valid email.",
     f_send_btn:"Send message",ok_sent:"Message sent. Thank you!",err_sent:"Could not send. Opening your email app instead…"},
@@ -26,7 +31,12 @@ var T = {
     s2_t:"تطوير المواقع",s2_d:"مواقع مكتوبة من الصفر بـ HTML وCSS وJavaScript نظيفة، وتعمل بسرعة على أي شاشة.",
     s3_t:"برمجة التطبيقات",s3_d:"تطبيقات أصممها وأبنيها من أول رسمة حتى تصبح شاشة تعمل.",
     h_stack:"اللغات التي أكتب بها",h_contact:"تواصل معي",contact_big:"عندك فكرة لموقع أو تطبيق؟ احكِ لي عنها.",
-    f_name:"اسمك",f_email:"بريدك الإلكتروني",f_msg:"رسالتك",f_email_btn:"أرسل بالبريد",f_wa_btn:"أرسل على واتساب",top:"إلى الأعلى",
+    f_name:"اسمك",f_email:"بريدك الإلكتروني",f_msg:"رسالتك",f_email_btn:"أرسل بالبريد",f_wa_btn:"أرسل على واتساب",top:"إلى الأعلى",visits:"زيارة",nav_tips:"نصائح",h_process:"طريقة شغلي",
+    w1_t:"نتكلم",w1_d:"تحكيلي الفكرة، ولمين، وعايزها إمتى.",
+    w2_t:"خطة",w2_d:"أبعتلك خطة قصيرة بالصفحات والخطوات والسعر قبل أي كود.",
+    w3_t:"تنفيذ",w3_d:"أبني الموقع وأبعتلك لينك تجربه، فتشوفه وهو بيكبر.",
+    w4_t:"تسليم",w4_d:"تستلم الملفات والدخول، وأفضل موجود لأي تعديل بعد النشر.",
+    h_tools:"أدوات بستخدمها",h_tips:"نصائح وملاحظات",tips_empty:"نصائح قصيرة عن البرمجة هتظهر هنا.",wa_label:"كلّمني على واتساب",read_more:"اقرأ المقال ←",
     ok_mail:"جارٍ فتح تطبيق البريد…",ok_wa:"جارٍ فتح واتساب…",ok_tg:"تم نسخ الرسالة. الصقها في محادثة تيليجرام التي فُتحت.",
     bad:"من فضلك املأ كل الحقول وأدخل بريدًا صحيحًا.",
     f_send_btn:"أرسل الرسالة",ok_sent:"تم إرسال رسالتك. شكرًا لك!",err_sent:"تعذّر الإرسال. جارٍ فتح تطبيق البريد بدلًا من ذلك…"}
@@ -36,6 +46,7 @@ var lang = localStorage.getItem("lang") || ((navigator.language||"").slice(0,2) 
 function setLang(l){
   lang = l; localStorage.setItem("lang", l); root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach(function(el){ var v = T[l][el.dataset.i18n]; if (v) el.textContent = v; });
+  document.querySelectorAll("[data-i18n-aria]").forEach(function(el){ var v = T[l][el.dataset.i18nAria]; if (v) el.setAttribute("aria-label", v); });
   document.getElementById("lang").textContent = l === "ar" ? "EN" : "AR";
   document.title = l === "ar" ? "يوسف إبراهيم | مطوّر ومصمّم ويب، الجيزة" : "Youssef Ebrahim | Web Developer & Designer, Giza";
 }
