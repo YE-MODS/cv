@@ -1,9 +1,81 @@
-function loader() {
-  document.querySelector('.loader-container').classList.add('fade-out');
-}
+// Contact settings. Fill in to choose how the form delivers messages.
+var CONTACT = { email: "youssef3brahim@gmail.com", whatsapp: "201033838648" };
 
-function fadeOut() {
-  setInterval(loader, 3000);
+var T = {
+  en:{nav_about:"About",st1:"Services",st2:"Languages",st3:"Giza, Egypt",h_about:"About",
+    about_lead:"Programming is my passion, and I love technology. I want programming to be easier and more open to beginners.",
+    p1_t:"Passion",p1_d:"I enjoy writing code and I keep learning.",p2_t:"Technology",p2_d:"I love tech and work with the web and apps.",p3_t:"Clarity",p3_d:"I explain programming simply so beginners can follow.",skip:"Skip to content",nav_work:"What I do",nav_stack:"Stack",nav_contact:"Say hello",
+    tag:"Web developer & designer · Giza, EG",
+    lede:"I build websites and apps that feel clear and easy to use, and I like teaching programming in plain words so beginners can follow.",
+    cta:"Start a conversation",cap:"Based in Giza",h_work:"What I do",
+    s1_t:"Web design",s1_d:"Layouts, colour and type that make a page easy to read and hard to forget.",
+    s2_t:"Web development",s2_d:"Websites coded from scratch with clean HTML, CSS and JavaScript, fast on any screen.",
+    s3_t:"App programming",s3_d:"Apps designed and built from the first sketch to a working screen.",
+    h_stack:"Languages I write",h_contact:"Say hello",contact_big:"Got an idea for a site or an app? Tell me about it.",
+    f_name:"Your name",f_email:"Your email",f_msg:"Your message",f_email_btn:"Send by email",f_wa_btn:"Send on WhatsApp",top:"Back to top",
+    ok_mail:"Opening your email app…",ok_wa:"Opening WhatsApp…",ok_tg:"Message copied. Paste it into the Telegram chat that just opened.",
+    bad:"Please fill in every field with a valid email."},
+  ar:{nav_about:"نبذة",st1:"خدمات",st2:"لغات",st3:"الجيزة، مصر",h_about:"نبذة عني",
+    about_lead:"البرمجة شغفي، وأحب التكنولوجيا. أريد أن تصبح البرمجة أسهل وأقرب للمبتدئين.",
+    p1_t:"الشغف",p1_d:"أستمتع بكتابة الكود وأتعلم دائمًا.",p2_t:"التكنولوجيا",p2_d:"أحب التقنية وأعمل في الويب والتطبيقات.",p3_t:"الوضوح",p3_d:"أشرح البرمجة ببساطة ليفهمها المبتدئون.",skip:"تخطَّ إلى المحتوى",nav_work:"ماذا أفعل",nav_stack:"أدواتي",nav_contact:"تواصل معي",
+    tag:"مطوّر ومصمّم ويب · الجيزة، مصر",
+    lede:"أبني مواقع وتطبيقات واضحة وسهلة الاستخدام، وأحب تبسيط البرمجة بكلام بسيط حتى يفهمها المبتدئون.",
+    cta:"لنبدأ الحديث",cap:"من الجيزة",h_work:"ماذا أفعل",
+    s1_t:"تصميم المواقع",s1_d:"تخطيط وألوان وخطوط تجعل الصفحة مريحة للقراءة وصعبة النسيان.",
+    s2_t:"تطوير المواقع",s2_d:"مواقع مكتوبة من الصفر بـ HTML وCSS وJavaScript نظيفة، وتعمل بسرعة على أي شاشة.",
+    s3_t:"برمجة التطبيقات",s3_d:"تطبيقات أصممها وأبنيها من أول رسمة حتى تصبح شاشة تعمل.",
+    h_stack:"اللغات التي أكتب بها",h_contact:"تواصل معي",contact_big:"عندك فكرة لموقع أو تطبيق؟ احكِ لي عنها.",
+    f_name:"اسمك",f_email:"بريدك الإلكتروني",f_msg:"رسالتك",f_email_btn:"أرسل بالبريد",f_wa_btn:"أرسل على واتساب",top:"إلى الأعلى",
+    ok_mail:"جارٍ فتح تطبيق البريد…",ok_wa:"جارٍ فتح واتساب…",ok_tg:"تم نسخ الرسالة. الصقها في محادثة تيليجرام التي فُتحت.",
+    bad:"من فضلك املأ كل الحقول وأدخل بريدًا صحيحًا."}
+};
+var root = document.documentElement;
+var lang = localStorage.getItem("lang") || ((navigator.language||"").slice(0,2) === "ar" ? "ar" : "en");
+function setLang(l){
+  lang = l; localStorage.setItem("lang", l); root.lang = l; root.dir = l === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ var v = T[l][el.dataset.i18n]; if (v) el.textContent = v; });
+  document.getElementById("lang").textContent = l === "ar" ? "EN" : "AR";
+  document.title = l === "ar" ? "يوسف إبراهيم | مطوّر ومصمّم ويب، الجيزة" : "Youssef Ebrahim | Web Developer & Designer, Giza";
 }
+function setTheme(t){ root.dataset.theme = t; localStorage.setItem("theme", t); }
+setTheme(localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+setLang(lang);
+document.getElementById("year").textContent = new Date().getFullYear();
+function smooth(fn){
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(fn);
+  else { fn(); document.body.classList.remove("fade-switch"); void document.body.offsetWidth; document.body.classList.add("fade-switch"); }
+}
+document.getElementById("lang").onclick = function(){ smooth(function(){ setLang(lang === "ar" ? "en" : "ar"); }); };
+document.getElementById("theme").onclick = function(){ smooth(function(){ setTheme(root.dataset.theme === "dark" ? "light" : "dark"); }); };
 
-window.onload = fadeOut;
+// illustrations: normalise stroke length so they can draw themselves
+document.querySelectorAll(".art .a-line,.art .a-stroke,.art .a-dot-stroke,.art .a-ink").forEach(function(el){ el.setAttribute("pathLength","1"); });
+
+// glow follows the pointer (mouse) or finger (touch)
+document.querySelectorAll(".tile").forEach(function(t){
+  function move(e){ var r = t.getBoundingClientRect(); t.style.setProperty("--mx",(e.clientX-r.left)+"px"); t.style.setProperty("--my",(e.clientY-r.top)+"px"); t.classList.add("glow"); }
+  t.addEventListener("pointermove", move);
+  t.addEventListener("pointerdown", move);
+  ["pointerleave","pointerup","pointercancel"].forEach(function(n){ t.addEventListener(n, function(){ t.classList.remove("glow"); }); });
+});
+
+var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target);} }); },{threshold:.15});
+document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+var st = document.querySelector(".stack");
+new IntersectionObserver(function(es,o){ if(es[0].isIntersecting){ st.classList.add("in"); o.disconnect(); } },{threshold:.2}).observe(st);
+
+var via = "email";
+document.querySelectorAll("#form [data-via]").forEach(function(b){ b.addEventListener("click", function(){ via = b.dataset.via; }); });
+document.getElementById("form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var f = e.target, s = document.getElementById("status");
+  if (!f.checkValidity()){ f.reportValidity(); s.textContent = T[lang].bad; return; }
+  var text = f.name.value + " (" + f.email.value + ")\n\n" + f.msg.value;
+  if (via === "whatsapp"){
+    s.textContent = T[lang].ok_wa;
+    window.open("https://wa.me/" + CONTACT.whatsapp + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+  } else {
+    s.textContent = T[lang].ok_mail;
+    location.href = "mailto:" + CONTACT.email + "?subject=" + encodeURIComponent("Message from " + f.name.value) + "&body=" + encodeURIComponent(text);
+  }
+});
