@@ -36,6 +36,8 @@
     <p class="meta-line" id="pdate"></p>
     <h1 id="ptitle">…</h1>
     <div class="pbody" id="pbody"></div>
+    <p class="pviews" id="pviews" hidden></p>
+    <div class="pshare" id="pshare" hidden></div>
     <p class="meta-line" id="pstatus"></p>
   </article>
 </main>
@@ -83,6 +85,8 @@
       $("ptitle").textContent = T[lang].loading;
       $("pbody").textContent = "";
     }
+    paintViews();
+    buildShare();
   }
   function fmt(d){
     var t = new Date(d);
@@ -120,6 +124,106 @@
       .then(function(r){ if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); });
   }
 
+  // ---- view counter (one document per post: post_views/{id} with a number) ----
+  var views = null, pvKey = "cv_pv_" + id;
+  function today(){ return new Date().toISOString().slice(0, 10); }
+  function paintViews(){
+    var el = $("pviews");
+    if (!el) return;
+    if (views === null || state !== "ok"){ el.hidden = true; el.textContent = ""; return; }
+    var n = views, label;
+    if (lang === "ar"){
+      var num = Number(n).toLocaleString("ar-EG");
+      label = n === 1 ? "مشاهدة واحدة" : n === 2 ? "مشاهدتان" : (n >= 3 && n <= 10) ? num + " مشاهدات" : num + " مشاهدة";
+    } else {
+      label = Number(n).toLocaleString("en-US") + (n === 1 ? " view" : " views");
+    }
+    el.textContent = label;
+    el.hidden = false;
+  }
+  function initViews(){
+    if (!id) return;
+    get("/post_views/" + encodeURIComponent(id)).then(function(j){
+      var cur = j && j.fields && j.fields.n ? parseInt(j.fields.n.integerValue || j.fields.n.doubleValue || 0, 10) : 0;
+      var seen = false;
+      try { seen = localStorage.getItem(pvKey) === today(); } catch(e){}
+      views = cur + (seen ? 0 : 1);
+      paintViews();
+      if (seen) return;
+      try { localStorage.setItem(pvKey, today()); } catch(e){}
+      var name = "projects/" + C.projectId + "/databases/(default)/documents/post_views/" + encodeURIComponent(id);
+      var w = cur
+        ? { update: { name: name, fields: { n: { integerValue: String(cur + 1) } } }, updateMask: { fieldPaths: ["n"] }, currentDocument: { exists: true } }
+        : { update: { name: name, fields: { n: { integerValue: "1" } } }, updateMask: { fieldPaths: ["n"] }, currentDocument: { exists: false } };
+      fetch("https://firestore.googleapis.com/v1/projects/" + C.projectId + "/databases/(default)/documents:commit?key=" + encodeURIComponent(C.apiKey),
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ writes: [w] }) }).catch(function(){});
+    }).catch(function(){});
+  }
+
+  // ---- cover image (stored as a compressed string in images/{id}) ----
+  function initCover(){
+    if (!id) return;
+    get("/images/" + encodeURIComponent(id)).then(function(j){
+      var d = j && j.fields && j.fields.data ? j.fields.data.stringValue : "";
+      if (!d) return;
+      var img = document.createElement("img");
+      img.className = "pcover-hero";
+      img.alt = "";
+      img.decoding = "async";
+      img.src = d;
+      var art = document.querySelector(".postpage");
+      var before = $("pdate");
+      if (art && before) art.insertBefore(img, before); else if (art) art.appendChild(img);
+    }).catch(function(){});
+  }
+
+  // ---- share row ----
+  var ICON = {
+    wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.86.5 3.6 1.44 5.1L2 22l5.2-1.6a9.86 9.86 0 0 0 4.84 1.26h.01c5.43 0 9.84-4.4 9.84-9.84S17.47 2 12.04 2Zm0 17.9h-.01a8.2 8.2 0 0 1-4.17-1.14l-.3-.18-3.09.95.96-3.02-.2-.31a8.16 8.16 0 0 1-1.25-4.36c0-4.51 3.67-8.18 8.19-8.18a8.18 8.18 0 0 1 8.17 8.19c0 4.51-3.67 8.17-8.18 8.17Zm4.5-6.12c-.25-.13-1.46-.72-1.69-.8-.23-.09-.4-.13-.56.12-.17.25-.65.8-.8.96-.15.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.43 1.02 2.6c.13.16 1.76 2.7 4.27 3.78.6.26 1.06.41 1.42.53.6.19 1.14.16 1.57.1.48-.07 1.46-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29Z"/></svg>',
+    fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h4.7l4.6 6.2L17.9 3H21l-6.7 7.9L21.4 21h-4.7l-5-6.8L5.9 21H3l7-8.2z"/></svg>',
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>'
+  };
+  function postUrl(){ return location.origin + location.pathname + "?id=" + encodeURIComponent(id); }
+  function curTitle(){
+    if (!post) return "Youssef Ebrahim";
+    var ar = lang === "ar";
+    return (ar ? post.title_ar : post.title_en) || post.title_ar || post.title_en || "Youssef Ebrahim";
+  }
+  function legacyCopy(v){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = v; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.top = "-1000px";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+    } catch(e){}
+  }
+  function buildShare(){
+    var box = $("pshare");
+    if (!box) return;
+    if (state !== "ok"){ box.hidden = true; box.innerHTML = ""; return; }
+    var ar = lang === "ar", url = postUrl(), t = curTitle();
+    var items = [
+      { k: "wa", label: ar ? "واتساب" : "WhatsApp", href: "https://wa.me/?text=" + encodeURIComponent(t + " " + url) },
+      { k: "fb", label: ar ? "فيسبوك" : "Facebook", href: "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url) },
+      { k: "x", label: ar ? "إكس" : "X", href: "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(url), plain: true }
+    ];
+    var html = items.map(function(it){
+      return '<a href="' + it.href + '" target="_blank" rel="noopener noreferrer">' + (it.plain ? "" : ICON[it.k]) + "<span>" + it.label + "</span></a>";
+    }).join("");
+    html += '<button type="button" id="copybtn">' + ICON.link + '<span id="copytxt">' + (ar ? "انسخ اللينك" : "Copy link") + "</span></button>";
+    box.innerHTML = html;
+    box.hidden = false;
+    $("copybtn").onclick = function(){
+      var done = function(){
+        var s1 = $("copytxt"); if (s1) s1.textContent = ar ? "اتنسخ ✓" : "Copied ✓";
+        setTimeout(function(){ var s2 = $("copytxt"); if (s2) s2.textContent = ar ? "انسخ اللينك" : "Copy link"; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url).then(done, function(){ legacyCopy(url); done(); });
+      } else { legacyCopy(url); done(); }
+    };
+  }
+
   $("year").textContent = new Date().getFullYear();
   $("lang").onclick = function(){ lang = lang === "ar" ? "en" : "ar"; localStorage.setItem("lang", lang); root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr"; paint(); if (state === "ok") metaAfterLoad(); };
   $("theme").onclick = function(){ var t = root.dataset.theme === "dark" ? "light" : "dark"; root.dataset.theme = t; localStorage.setItem("theme", t); };
@@ -134,8 +238,10 @@
     if (!id){ state = "notfound"; paint(); return; }
     return get("/posts/" + encodeURIComponent(id)).then(function(p){
       if (!p || !p.fields || (p.fields.published && p.fields.published.booleanValue === false)){ state = "notfound"; paint(); return; }
+      var dstr = txt(p.fields.date).slice(0, 10);
+      if (dstr && dstr > today()){ state = "notfound"; paint(); return; }
       post = { title_ar: txt(p.fields.title_ar), title_en: txt(p.fields.title_en), body_ar: txt(p.fields.body_ar), body_en: txt(p.fields.body_en), date: txt(p.fields.date) };
-      state = "ok"; paint(); metaAfterLoad();
+      state = "ok"; paint(); metaAfterLoad(); initViews(); initCover();
     });
   }).catch(function(){ if (state !== "maint"){ state = "notfound"; paint(); } });
 })();
