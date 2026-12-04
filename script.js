@@ -14,7 +14,8 @@ var T = {
     h_stack:"Languages I write",h_contact:"Say hello",contact_big:"Got an idea for a site or an app? Tell me about it.",
     f_name:"Your name",f_email:"Your email",f_msg:"Your message",f_email_btn:"Send by email",f_wa_btn:"Send on WhatsApp",top:"Back to top",
     ok_mail:"Opening your email app…",ok_wa:"Opening WhatsApp…",ok_tg:"Message copied. Paste it into the Telegram chat that just opened.",
-    bad:"Please fill in every field with a valid email."},
+    bad:"Please fill in every field with a valid email.",
+    f_send_btn:"Send message",ok_sent:"Message sent. Thank you!",err_sent:"Could not send. Opening your email app instead…"},
   ar:{nav_about:"نبذة",st1:"خدمات",st2:"لغات",st3:"الجيزة، مصر",h_about:"نبذة عني",
     about_lead:"البرمجة شغفي، وأحب التكنولوجيا. أريد أن تصبح البرمجة أسهل وأقرب للمبتدئين.",
     p1_t:"الشغف",p1_d:"أستمتع بكتابة الكود وأتعلم دائمًا.",p2_t:"التكنولوجيا",p2_d:"أحب التقنية وأعمل في الويب والتطبيقات.",p3_t:"الوضوح",p3_d:"أشرح البرمجة ببساطة ليفهمها المبتدئون.",skip:"تخطَّ إلى المحتوى",nav_work:"ماذا أفعل",nav_stack:"أدواتي",nav_contact:"تواصل معي",
@@ -27,7 +28,8 @@ var T = {
     h_stack:"اللغات التي أكتب بها",h_contact:"تواصل معي",contact_big:"عندك فكرة لموقع أو تطبيق؟ احكِ لي عنها.",
     f_name:"اسمك",f_email:"بريدك الإلكتروني",f_msg:"رسالتك",f_email_btn:"أرسل بالبريد",f_wa_btn:"أرسل على واتساب",top:"إلى الأعلى",
     ok_mail:"جارٍ فتح تطبيق البريد…",ok_wa:"جارٍ فتح واتساب…",ok_tg:"تم نسخ الرسالة. الصقها في محادثة تيليجرام التي فُتحت.",
-    bad:"من فضلك املأ كل الحقول وأدخل بريدًا صحيحًا."}
+    bad:"من فضلك املأ كل الحقول وأدخل بريدًا صحيحًا.",
+    f_send_btn:"أرسل الرسالة",ok_sent:"تم إرسال رسالتك. شكرًا لك!",err_sent:"تعذّر الإرسال. جارٍ فتح تطبيق البريد بدلًا من ذلك…"}
 };
 var root = document.documentElement;
 var lang = localStorage.getItem("lang") || ((navigator.language||"").slice(0,2) === "ar" ? "ar" : "en");
@@ -64,18 +66,26 @@ document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
 var st = document.querySelector(".stack");
 new IntersectionObserver(function(es,o){ if(es[0].isIntersecting){ st.classList.add("in"); o.disconnect(); } },{threshold:.2}).observe(st);
 
-var via = "email";
+var via = "server";
 document.querySelectorAll("#form [data-via]").forEach(function(b){ b.addEventListener("click", function(){ via = b.dataset.via; }); });
 document.getElementById("form").addEventListener("submit", function(e){
   e.preventDefault();
   var f = e.target, s = document.getElementById("status");
   if (!f.checkValidity()){ f.reportValidity(); s.textContent = T[lang].bad; return; }
   var text = f.name.value + " (" + f.email.value + ")\n\n" + f.msg.value;
-  if (via === "whatsapp"){
-    s.textContent = T[lang].ok_wa;
-    window.open("https://wa.me/" + CONTACT.whatsapp + "?text=" + encodeURIComponent(text), "_blank", "noopener");
-  } else {
+  function viaEmail(){
     s.textContent = T[lang].ok_mail;
     location.href = "mailto:" + CONTACT.email + "?subject=" + encodeURIComponent("Message from " + f.name.value) + "&body=" + encodeURIComponent(text);
   }
+  if (via === "server"){
+    if (f.website && f.website.value) return; // spam trap
+    if (!window.sendToServer){ viaEmail(); return; }
+    s.textContent = "…";
+    window.sendToServer({ name: f.name.value, email: f.email.value, message: f.msg.value, lang: lang }).then(function(){
+      s.textContent = T[lang].ok_sent; f.reset();
+    }, function(){ s.textContent = T[lang].err_sent; setTimeout(viaEmail, 1200); });
+  } else if (via === "whatsapp"){
+    s.textContent = T[lang].ok_wa;
+    window.open("https://wa.me/" + CONTACT.whatsapp + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+  } else viaEmail();
 });
