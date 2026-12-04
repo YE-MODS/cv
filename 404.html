@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page not found · Youssef Ebrahim</title>
+  <meta name="robots" content="noindex,follow">
+  <meta name="theme-color" content="#0e0f0c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e0f0c'/%3E%3Cpath d='M9 9l7 8 7-8M16 17v7' stroke='%23c8f031' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html" aria-label="Youssef Ebrahim">ye<span>/</span></a>
+  <div class="tools">
+    <button id="lang" type="button" aria-label="Switch language">AR</button>
+    <button id="theme" type="button" aria-label="Toggle dark and light mode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="nf">
+    <p class="code">404</p>
+    <h1 id="nftitle">This page doesn't exist</h1>
+    <p id="nftext">The link may be old, or there is a typo in it. From here you can go back to the site.</p>
+    <div class="acts">
+      <a class="pill solid" href="index.html" id="nfhome">Back home</a>
+      <a class="pill" href="index.html#tips" id="nfposts">Read the posts</a>
+      <a class="pill" href="index.html#contact" id="nftalk">Say hello</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><span>© <span id="year">2026</span> Youssef Ebrahim</span><a href="index.html" id="fhome">Home</a></footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var lang = localStorage.getItem("lang") || ((navigator.language || "").slice(0, 2) === "ar" ? "ar" : "en");
+  var T = {
+    en: { title: "This page doesn't exist", text: "The link may be old, or there is a typo in it. From here you can go back to the site.",
+          home: "Back home", posts: "Read the posts", talk: "Say hello", foot: "Home",
+          docTitle: "Page not found · Youssef Ebrahim" },
+    ar: { title: "الصفحة دي مش موجودة", text: "يمكن اللينك قديم، أو فيه حرف غلط. من هنا ترجع للموقع.",
+          home: "الرئيسية", posts: "اقرأ المقالات", talk: "تواصل معي", foot: "الرئيسية",
+          docTitle: "الصفحة مش موجودة · يوسف إبراهيم" }
+  };
+  function $(x){ return document.getElementById(x); }
+  function paint(){
+    var t = T[lang];
+    $("lang").textContent = lang === "ar" ? "EN" : "AR";
+    $("nftitle").textContent = t.title;
+    $("nftext").textContent = t.text;
+    $("nfhome").textContent = t.home;
+    $("nfposts").textContent = t.posts;
+    $("nftalk").textContent = t.talk;
+    $("fhome").textContent = t.foot;
+    document.title = t.docTitle;
+  }
+  $("year").textContent = new Date().getFullYear();
+  $("lang").onclick = function(){ lang = lang === "ar" ? "en" : "ar"; localStorage.setItem("lang", lang); root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr"; paint(); };
+  $("theme").onclick = function(){ var v = root.dataset.theme === "dark" ? "light" : "dark"; root.dataset.theme = v; localStorage.setItem("theme", v); };
+  root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr";
+  paint();
+})();
+</script>
+</body>
+</html>
