@@ -125,6 +125,96 @@
     }).catch(function(){});
   }
 
+
+  // ---- tips: search box, category filter, and the post cards ----
+  var P = { box: null, posts: [], q: "", cat: "", input: null, chips: null };
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function postTitle(p){ return lang === "ar" ? (p.title_ar || p.title_en || "") : (p.title_en || p.title_ar || ""); }
+  function postBody(p){ return lang === "ar" ? (p.body_ar || p.body_en || "") : (p.body_en || p.body_ar || ""); }
+  function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function isPublic(p){
+    if (p.published === false) return false;
+    var d = String(p.date || "").slice(0, 10);
+    return !(d && d > todayStr());
+  }
+  var coverIO = null;
+  if ("IntersectionObserver" in window){
+    coverIO = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting){ coverIO.unobserve(e.target); loadCover(e.target, e.target.dataset.pid); } });
+    }, { rootMargin: "300px" });
+  }
+  function loadCover(card, id){
+    if (!card || card.dataset.cov) return;
+    card.dataset.cov = "1";
+    one("/images/" + encodeURIComponent(id)).then(function(j){
+      var d = j && j.fields && j.fields.data ? j.fields.data.stringValue : "";
+      if (!d) return;
+      var img = el("img", "pcover", { loading: "lazy", decoding: "async", alt: "" });
+      img.src = d;
+      card.insertBefore(img, card.firstChild);
+    }).catch(function(){});
+  }
+  function postCatKey(p){ return String(p.cat_en || p.cat_ar || "").trim(); }
+  function postCatLabel(p){ return lang === "ar" ? (p.cat_ar || p.cat_en || "") : (p.cat_en || p.cat_ar || ""); }
+  function mountPosts(box, rows){
+    P.box = box; P.posts = rows;
+    var bar = el("div", "postbar");
+    var input = el("input", "postsearch", { type: "search", autocomplete: "off", spellcheck: "false" });
+    var chips = el("div", "postchips");
+    bar.appendChild(input); bar.appendChild(chips);
+    box.parentNode.insertBefore(bar, box);
+    P.input = input; P.chips = chips;
+    input.addEventListener("input", function(){ P.q = input.value.trim().toLowerCase(); drawPosts(); });
+    drawPosts();
+    var prev = window.setLang;
+    window.setLang = function(l){ if (prev) prev(l); if (P.box) drawPosts(); };
+  }
+  function drawPosts(){
+    var ar = lang === "ar";
+    P.input.placeholder = ar ? "دوّر في المقالات…" : "Search posts…";
+    P.input.setAttribute("aria-label", ar ? "بحث في المقالات" : "Search posts");
+
+    var seen = {}, cats = [];
+    P.posts.forEach(function(p){ var k = postCatKey(p); if (k && !seen[k]){ seen[k] = 1; cats.push({ k: k, label: postCatLabel(p) }); } });
+    if (cats.length){
+      var h = '<button type="button" class="chip' + (P.cat ? "" : " on") + '" data-cat="">' + (ar ? "الكل" : "All") + "</button>";
+      cats.forEach(function(c){ h += '<button type="button" class="chip' + (P.cat === c.k ? " on" : "") + '" data-cat="' + esc(c.k) + '">' + esc(c.label) + "</button>"; });
+      P.chips.innerHTML = h;
+      P.chips.hidden = false;
+      P.chips.querySelectorAll("button").forEach(function(b){ b.onclick = function(){ P.cat = b.getAttribute("data-cat") || ""; drawPosts(); }; });
+    } else {
+      P.chips.innerHTML = ""; P.chips.hidden = true; P.cat = "";
+    }
+
+    var q = P.q;
+    var list = P.posts.filter(function(p){
+      if (!isPublic(p)) return false;
+      if (P.cat && postCatKey(p) !== P.cat) return false;
+      if (!q) return true;
+      var hay = [p.title_ar, p.title_en, p.body_ar, p.body_en].join(" ").toLowerCase();
+      return hay.indexOf(q) > -1;
+    });
+    if (!list.length){
+      P.box.innerHTML = '<p class="muted">' + (ar ? "مفيش مقالات بالبحث ده." : "No posts match that search.") + "</p>";
+      return;
+    }
+    P.box.innerHTML = "";
+    list.forEach(function(p){
+      var a = el("a", "post", { href: "post.html?id=" + encodeURIComponent(p.id) });
+      var cat = postCatLabel(p);
+      if (cat){ var c = el("span", "pcat"); c.textContent = cat; a.appendChild(c); }
+      var b = el("b"); b.textContent = postTitle(p);
+      var tm = el("time"); tm.textContent = fmtDate(p.date);
+      if (p.date) tm.setAttribute("datetime", String(p.date).slice(0, 10));
+      var ex = el("span", "excerpt"); ex.textContent = excerpt(postBody(p));
+      var more = el("span", "more"); more.textContent = ar ? "اقرأ المقال ←" : "Read the post →";
+      a.appendChild(b); a.appendChild(tm); a.appendChild(ex); a.appendChild(more);
+      a.dataset.pid = p.id;
+      P.box.appendChild(a);
+      if (coverIO) coverIO.observe(a); else loadCover(a, p.id);
+    });
+  }
+
   Promise.all([
     list("texts").catch(function(){ return []; }),
     list("projects").then(function(x){ return x.sort(bySort); }).catch(function(){ return null; }),
@@ -175,23 +265,8 @@
     }
     if (posts && posts.length){
       var pbox = document.getElementById("posts");
-      var live = posts.filter(function(p){ return p.published !== false; });
-      if (pbox && live.length){
-        pbox.innerHTML = "";
-        live.forEach(function(p){
-          var k = "ps" + p.id;
-          T.en[k + "_t"] = p.title_en || p.title_ar || ""; T.ar[k + "_t"] = p.title_ar || p.title_en || "";
-          T.en[k + "_e"] = excerpt(p.body_en || p.body_ar || ""); T.ar[k + "_e"] = excerpt(p.body_ar || p.body_en || "");
-          var a = el("a", "post", { href: "post.html?id=" + encodeURIComponent(p.id) });
-          var b = el("b", "", { "data-i18n": k + "_t" }); b.textContent = T[lang][k + "_t"];
-          var tm = el("time"); tm.textContent = fmtDate(p.date);
-          if (p.date) tm.setAttribute("datetime", String(p.date).slice(0, 10));
-          var ex = el("span", "excerpt", { "data-i18n": k + "_e" }); ex.textContent = T[lang][k + "_e"];
-          var more = el("span", "more", { "data-i18n": "read_more" }); more.textContent = T[lang].read_more;
-          a.appendChild(b); a.appendChild(tm); a.appendChild(ex); a.appendChild(more);
-          pbox.appendChild(a);
-        });
-      }
+      var livePosts = posts.filter(isPublic);
+      if (pbox && livePosts.length) mountPosts(pbox, livePosts);
     }
 
     if (logos && logos.length){
