@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة التحكم</title>
+<style>
+:root{--bg:#0e0f0c;--panel:#171913;--ink:#f1f0e8;--mute:#a2a597;--line:#2a2d23;--acc:#c8f031;--on:#0e0f0c;--bad:#ff6b5a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;padding-bottom:5rem}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:.7rem 1rem;display:flex;align-items:center;gap:.6rem}
+header h1{font-size:1.1rem;flex:1}
+.wrap{max-width:760px;margin:0 auto;padding:1rem}
+nav{display:flex;gap:.3rem;padding:.7rem 1rem;border-bottom:1px solid var(--line);position:sticky;top:53px;background:var(--bg);z-index:4}
+nav button{flex:1;padding:.4rem .3rem;font-size:.9rem}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:.4rem 1rem;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.on,button.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button.del{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.5}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:#0b0c09;border:1.5px solid var(--line);border-radius:10px;padding:.6rem .7rem;min-height:44px}
+textarea{resize:vertical;min-height:80px}
+input:focus,textarea:focus{outline:none;border-color:var(--acc)}
+label{display:block;font-size:.85rem;color:var(--mute);margin:.6rem 0 .2rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:1rem;margin-bottom:.9rem}
+.card h3{font-size:1rem;margin-bottom:.2rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+.meta{color:var(--mute);font-size:.85rem}
+.msg p{white-space:pre-wrap;margin-top:.5rem;word-break:break-word}
+.new{background:var(--acc);color:var(--on);font-size:.75rem;font-weight:700;border-radius:99px;padding:.1rem .6rem;margin-inline-start:.4rem}
+#toast{position:fixed;bottom:1rem;inset-inline:1rem;margin:auto;max-width:420px;background:var(--acc);color:var(--on);padding:.8rem 1rem;border-radius:14px;font-weight:700;text-align:center;display:none;z-index:9}
+#toast.err{background:var(--bad);color:#fff}
+.sec{margin:1.2rem 0 .4rem;color:var(--acc);font-weight:700}
+.two{display:grid;gap:.6rem}
+@media(min-width:620px){.two{grid-template-columns:1fr 1fr}}
+.hide{display:none!important}
+a{color:var(--acc)}
+.pair{direction:ltr}
+.pair.ar{direction:rtl}
+</style>
+</head>
+<body>
+<header><h1>لوحة التحكم في الموقع</h1><button id="out" class="hide">خروج</button></header>
+
+<div id="login" class="wrap">
+  <div class="card">
+    <h3>تسجيل الدخول</h3>
+    <p class="meta">بالإيميل والباسورد اللي عملتهم في Firebase.</p>
+    <label for="em">الإيميل</label><input id="em" type="email" autocomplete="username" dir="ltr">
+    <label for="pw">الباسورد</label><input id="pw" type="password" autocomplete="current-password" dir="ltr">
+    <div class="row"><button class="pri" id="go">دخول</button></div>
+    <p id="lerr" class="meta" style="color:var(--bad);margin-top:.6rem"></p>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <nav>
+    <button data-t="messages" class="on">الرسائل <span id="cnt"></span></button>
+    <button data-t="texts">النصوص</button>
+    <button data-t="projects">الأعمال</button>
+    <button data-t="skills">المهارات</button>
+  </nav>
+  <div class="wrap" id="view"></div>
+</div>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+var C = window.FIREBASE || {};
+var DEF = {texts:{"nav_about":{"en":"About","ar":"نبذة"},"st1":{"en":"Services","ar":"خدمات"},"st2":{"en":"Languages","ar":"لغات"},"st3":{"en":"Giza, Egypt","ar":"الجيزة، مصر"},"h_about":{"en":"About","ar":"نبذة عني"},"about_lead":{"en":"Programming is my passion, and I love technology. I want programming to be easier and more open to beginners.","ar":"البرمجة شغفي، وأحب التكنولوجيا. أريد أن تصبح البرمجة أسهل وأقرب للمبتدئين."},"p1_t":{"en":"Passion","ar":"الشغف"},"p1_d":{"en":"I enjoy writing code and I keep learning.","ar":"أستمتع بكتابة الكود وأتعلم دائمًا."},"p2_t":{"en":"Technology","ar":"التكنولوجيا"},"p2_d":{"en":"I love tech and work with the web and apps.","ar":"أحب التقنية وأعمل في الويب والتطبيقات."},"p3_t":{"en":"Clarity","ar":"الوضوح"},"p3_d":{"en":"I explain programming simply so beginners can follow.","ar":"أشرح البرمجة ببساطة ليفهمها المبتدئون."},"nav_work":{"en":"What I do","ar":"ماذا أفعل"},"nav_stack":{"en":"Stack","ar":"أدواتي"},"nav_contact":{"en":"Say hello","ar":"تواصل معي"},"tag":{"en":"Web developer & designer · Giza, EG","ar":"مطوّر ومصمّم ويب · الجيزة، مصر"},"lede":{"en":"I build websites and apps that feel clear and easy to use, and I like teaching programming in plain words so beginners can follow.","ar":"أبني مواقع وتطبيقات واضحة وسهلة الاستخدام، وأحب تبسيط البرمجة بكلام بسيط حتى يفهمها المبتدئون."},"cta":{"en":"Start a conversation","ar":"لنبدأ الحديث"},"cap":{"en":"Based in Giza","ar":"من الجيزة"},"h_work":{"en":"What I do","ar":"ماذا أفعل"},"h_stack":{"en":"Languages I write","ar":"اللغات التي أكتب بها"},"h_contact":{"en":"Say hello","ar":"تواصل معي"},"contact_big":{"en":"Got an idea for a site or an app? Tell me about it.","ar":"عندك فكرة لموقع أو تطبيق؟ احكِ لي عنها."},"f_name":{"en":"Your name","ar":"اسمك"},"f_email":{"en":"Your email","ar":"بريدك الإلكتروني"},"f_msg":{"en":"Your message","ar":"رسالتك"},"f_email_btn":{"en":"Send by email","ar":"أرسل بالبريد"},"f_wa_btn":{"en":"Send on WhatsApp","ar":"أرسل على واتساب"},"top":{"en":"Back to top","ar":"إلى الأعلى"},"f_send_btn":{"en":"Send message","ar":"أرسل الرسالة"}},projects:[{"sort":1,"title_en":"Web design","title_ar":"تصميم المواقع","desc_en":"Layouts, colour and type that make a page easy to read and hard to forget.","desc_ar":"تخطيط وألوان وخطوط تجعل الصفحة مريحة للقراءة وصعبة النسيان."},{"sort":2,"title_en":"Web development","title_ar":"تطوير المواقع","desc_en":"Websites coded from scratch with clean HTML, CSS and JavaScript, fast on any screen.","desc_ar":"مواقع مكتوبة من الصفر بـ HTML وCSS وJavaScript نظيفة، وتعمل بسرعة على أي شاشة."},{"sort":3,"title_en":"App programming","title_ar":"برمجة التطبيقات","desc_en":"Apps designed and built from the first sketch to a working screen.","desc_ar":"تطبيقات أصممها وأبنيها من أول رسمة حتى تصبح شاشة تعمل."}],skills:[{"sort":1,"name":"HTML","level":90},{"sort":2,"name":"CSS","level":75},{"sort":3,"name":"Java","level":60},{"sort":4,"name":"JavaScript","level":50},{"sort":5,"name":"Python","level":40}]};
+var S = JSON.parse(localStorage.getItem("cv_admin")||"null");
+var $ = function(id){ return document.getElementById(id); };
+function toast(m, err){ var t=$("toast"); t.textContent=m; t.className=err?"err":""; t.style.display="block"; clearTimeout(toast.h); toast.h=setTimeout(function(){t.style.display="none";},2600); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+function saveSession(idToken, refresh, expires){ S={access:idToken,refresh:refresh,exp:Date.now()+(parseInt(expires,10)-60)*1000}; localStorage.setItem("cv_admin",JSON.stringify(S)); }
+function login(email, pw){
+  return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+encodeURIComponent(C.apiKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pw,returnSecureToken:true})})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error("login"); saveSession(j.idToken,j.refreshToken,j.expiresIn); }); });
+}
+function token(){
+  if (!S) return Promise.reject(new Error("no session"));
+  if (Date.now() < S.exp) return Promise.resolve(S.access);
+  return fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(C.apiKey),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(S.refresh)})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error("no session"); saveSession(j.id_token,j.refresh_token,j.expires_in); return S.access; }); });
+}
+var BASE = "https://firestore.googleapis.com/v1/projects/"+C.projectId+"/databases/(default)/documents";
+function enc(v){ return typeof v==="number" ? {integerValue:String(Math.round(v))} : typeof v==="boolean" ? {booleanValue:v} : {stringValue:String(v)}; }
+function dec(v){ return v.stringValue!==undefined?v.stringValue : v.integerValue!==undefined?parseInt(v.integerValue,10) : v.booleanValue!==undefined?v.booleanValue : v.timestampValue!==undefined?v.timestampValue : v.doubleValue; }
+function fs(method, path, body){
+  return token().then(function(t){
+    return fetch(BASE+path,{method:method,headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  }).then(function(r){ return r.text().then(function(x){ var j=x?JSON.parse(x):{}; if(!r.ok) throw new Error((j.error&&j.error.message)||r.status); return j; }); });
+}
+function listCol(col){
+  return fs("GET","/"+col+"?pageSize=300").then(function(j){
+    return (j.documents||[]).map(function(d){ var o={id:d.name.split("/").pop()}; for(var k in (d.fields||{})) o[k]=dec(d.fields[k]); return o; });
+  });
+}
+function setDoc(col, id, obj){  /* create or update only the given fields */
+  var f={}, q=[]; Object.keys(obj).forEach(function(k){ f[k]=enc(obj[k]); q.push("updateMask.fieldPaths="+encodeURIComponent(k)); });
+  return fs("PATCH","/"+col+"/"+encodeURIComponent(id)+"?"+q.join("&"),{fields:f});
+}
+function addDoc(col, obj){ var f={}; Object.keys(obj).forEach(function(k){ f[k]=enc(obj[k]); }); return fs("POST","/"+col,{fields:f}); }
+function delDoc(col, id){ return fs("DELETE","/"+col+"/"+encodeURIComponent(id)); }
+function bySort(a,b){ return (a.sort||0)-(b.sort||0); }
+function fail(e){ toast("حصل خطأ: "+e.message,true); }
+
+if (!C.apiKey || !C.projectId){ $("lerr").textContent = "ملف config.js فاضي: حط فيه إعدادات Firebase (apiKey و projectId)."; $("go").disabled = true; }
+$("go").onclick = function(){
+  $("lerr").textContent = "";
+  login($("em").value.trim(),$("pw").value).then(start, function(){ $("lerr").textContent = "الإيميل أو الباسورد غلط."; });
+};
+$("out").onclick = function(){ localStorage.removeItem("cv_admin"); location.reload(); };
+
+var tab = "messages";
+document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
+  document.querySelectorAll("nav button").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); tab = b.dataset.t; render(); }; });
+function start(){ $("login").classList.add("hide"); $("app").classList.remove("hide"); $("out").classList.remove("hide"); render(); }
+function render(){
+  $("view").innerHTML = '<p class="meta">جارٍ التحميل…</p>';
+  ({messages:vMessages,texts:vTexts,projects:vProjects,skills:vSkills})[tab]().catch(function(e){
+    if (/no session/i.test(e.message)){ localStorage.removeItem("cv_admin"); location.reload(); return; }
+    $("view").innerHTML = '<p class="meta">'+esc(e.message)+'</p>'; });
+}
+
+/* ---- messages ---- */
+function vMessages(){
+  return listCol("messages").then(function(rows){
+    rows.sort(function(a,b){ return String(b.createdAt).localeCompare(String(a.createdAt)); });
+    var n = rows.filter(function(r){return !r.read;}).length; $("cnt").textContent = n?"("+n+")":"";
+    if (!rows.length){ $("view").innerHTML='<p class="meta">مفيش رسائل لسه.</p>'; return; }
+    $("view").innerHTML = rows.map(function(r){
+      var d = r.createdAt ? new Date(r.createdAt).toLocaleString("ar-EG") : "";
+      return '<div class="card msg" data-id="'+esc(r.id)+'"><h3>'+esc(r.name)+(r.read?'':'<span class="new">جديدة</span>')+'</h3>'+
+        '<div class="meta">'+d+' · <span dir="ltr">'+esc(r.email)+'</span></div><p>'+esc(r.message)+'</p>'+
+        '<div class="row"><a class="btn" style="text-decoration:none;display:inline-grid;align-items:center" href="mailto:'+esc(r.email)+'">رد بالإيميل</a>'+
+        '<button data-a="read">'+(r.read?'علّمها غير مقروءة':'تمت القراءة')+'</button><button class="del" data-a="del">حذف</button></div></div>';
+    }).join("");
+    $("view").querySelectorAll("button[data-a]").forEach(function(b){ b.onclick = function(){
+      var id = b.closest(".card").dataset.id, row = rows.filter(function(r){return r.id===id;})[0];
+      if (b.dataset.a==="del"){ if(!confirm("تحذف الرسالة دي؟")) return; delDoc("messages",id).then(function(){toast("اتحذفت");render();},fail); }
+      else setDoc("messages",id,{read:!row.read}).then(function(){render();},fail);
+    };});
+  });
+}
+
+/* ---- texts ---- */
+var LABELS = {tag:"السطر الصغير فوق الاسم",lede:"الجملة تحت الاسم",cta:"زر البداية",cap:"كلمة تحت الصورة",st1:"الإحصائية 1",st2:"الإحصائية 2",st3:"الإحصائية 3",
+ h_about:"عنوان قسم النبذة",about_lead:"جملة النبذة الرئيسية",p1_t:"نقطة 1: العنوان",p1_d:"نقطة 1: الشرح",p2_t:"نقطة 2: العنوان",p2_d:"نقطة 2: الشرح",p3_t:"نقطة 3: العنوان",p3_d:"نقطة 3: الشرح",
+ h_work:"عنوان قسم الأعمال",h_stack:"عنوان قسم المهارات",h_contact:"عنوان قسم التواصل",contact_big:"الجملة الكبيرة في التواصل",
+ nav_about:"القائمة: نبذة",nav_work:"القائمة: الأعمال",nav_stack:"القائمة: المهارات",nav_contact:"القائمة: التواصل",
+ f_name:"خانة الاسم",f_email:"خانة الإيميل",f_msg:"خانة الرسالة",f_send_btn:"زر إرسال الرسالة",f_email_btn:"زر الإرسال بالبريد",f_wa_btn:"زر واتساب",top:"رابط الرجوع لفوق"};
+function vTexts(){
+  return listCol("texts").then(function(rows){
+    var saved={}; rows.forEach(function(r){ saved[r.id]=r; });
+    var keys = Object.keys(DEF.texts), order = Object.keys(LABELS);
+    keys.sort(function(a,b){ var i=order.indexOf(a),j=order.indexOf(b); return (i<0?99:i)-(j<0?99:j); });
+    $("view").innerHTML = '<p class="meta">عدّل أي نص بالعربي والإنجليزي وبعدين دوس حفظ. الموقع بيتحدّث فورًا.</p>'+keys.map(function(k){
+      var ar = saved[k]&&saved[k].ar!=null ? saved[k].ar : DEF.texts[k].ar, en = saved[k]&&saved[k].en!=null ? saved[k].en : DEF.texts[k].en;
+      return '<div class="card" data-k="'+esc(k)+'"><h3>'+esc(LABELS[k]||k)+'</h3>'+
+      '<label>عربي</label><textarea class="ar" rows="2">'+esc(ar)+'</textarea><label>English</label><textarea class="en" dir="ltr" rows="2">'+esc(en)+'</textarea>'+
+      '<div class="row"><button class="pri">حفظ</button></div></div>'; }).join("");
+    $("view").querySelectorAll(".card button").forEach(function(b){ b.onclick=function(){
+      var c=b.closest(".card"); setDoc("texts",c.dataset.k,{ar:c.querySelector(".ar").value,en:c.querySelector(".en").value}).then(function(){toast("تم الحفظ ✓");},fail); };});
+  });
+}
+
+/* ---- projects ---- */
+function vProjects(){
+  return listCol("projects").then(function(rows){
+    rows.sort(bySort);
+    var top = '<div class="row" style="margin:0 0 1rem"><button class="pri" id="add">+ إضافة عمل جديد</button>'+(rows.length?'':'<button id="seed">ابدأ من المحتوى الحالي</button>')+'</div>';
+    $("view").innerHTML = top+rows.map(function(r){
+      return '<div class="card" data-id="'+esc(r.id)+'"><div class="two"><div><label>العنوان (عربي)</label><input class="ta" value="'+esc(r.title_ar)+'"></div><div><label>Title (English)</label><input class="te" dir="ltr" value="'+esc(r.title_en)+'"></div></div>'+
+      '<label>الوصف (عربي)</label><textarea class="da" rows="3">'+esc(r.desc_ar)+'</textarea><label>Description (English)</label><textarea class="de" dir="ltr" rows="3">'+esc(r.desc_en)+'</textarea>'+
+      '<label>الترتيب (رقم أصغر يظهر الأول)</label><input class="so" type="number" inputmode="numeric" value="'+(r.sort||0)+'" style="max-width:120px">'+
+      '<div class="row"><button class="pri" data-a="s">حفظ</button><button class="del" data-a="d">حذف</button></div></div>'; }).join("");
+    $("add").onclick = function(){ addDoc("projects",{sort:rows.length+1,title_ar:"عمل جديد",title_en:"New project",desc_ar:"",desc_en:""}).then(render,fail); };
+    if ($("seed")) $("seed").onclick = function(){ Promise.all(DEF.projects.map(function(p){ return addDoc("projects",p); })).then(render,fail); };
+    $("view").querySelectorAll(".card button").forEach(function(b){ b.onclick=function(){
+      var c=b.closest(".card"), id=c.dataset.id;
+      if (b.dataset.a==="d"){ if(!confirm("تحذف العمل ده؟")) return; delDoc("projects",id).then(function(){toast("اتحذف");render();},fail); return; }
+      setDoc("projects",id,{title_ar:c.querySelector(".ta").value,title_en:c.querySelector(".te").value,desc_ar:c.querySelector(".da").value,desc_en:c.querySelector(".de").value,sort:parseInt(c.querySelector(".so").value,10)||0}).then(function(){toast("تم الحفظ ✓");},fail); };});
+  });
+}
+
+/* ---- skills ---- */
+function vSkills(){
+  return listCol("skills").then(function(rows){
+    rows.sort(bySort);
+    var top = '<div class="row" style="margin:0 0 1rem"><button class="pri" id="add">+ إضافة مهارة</button>'+(rows.length?'':'<button id="seed">ابدأ من المحتوى الحالي</button>')+'</div>';
+    $("view").innerHTML = top+rows.map(function(r){
+      return '<div class="card" data-id="'+esc(r.id)+'"><div class="two"><div><label>الاسم</label><input class="nm" dir="ltr" value="'+esc(r.name)+'"></div>'+
+      '<div><label>المستوى (0 إلى 100)</label><input class="lv" type="number" inputmode="numeric" min="0" max="100" value="'+(r.level||0)+'"></div></div>'+
+      '<label>الترتيب</label><input class="so" type="number" inputmode="numeric" value="'+(r.sort||0)+'" style="max-width:120px">'+
+      '<div class="row"><button class="pri" data-a="s">حفظ</button><button class="del" data-a="d">حذف</button></div></div>'; }).join("");
+    $("add").onclick = function(){ addDoc("skills",{sort:rows.length+1,name:"New skill",level:50}).then(render,fail); };
+    if ($("seed")) $("seed").onclick = function(){ Promise.all(DEF.skills.map(function(p){ return addDoc("skills",p); })).then(render,fail); };
+    $("view").querySelectorAll(".card button").forEach(function(b){ b.onclick=function(){
+      var c=b.closest(".card"), id=c.dataset.id;
+      if (b.dataset.a==="d"){ if(!confirm("تحذف المهارة دي؟")) return; delDoc("skills",id).then(function(){toast("اتحذفت");render();},fail); return; }
+      var lv=Math.max(0,Math.min(100,parseInt(c.querySelector(".lv").value,10)||0));
+      setDoc("skills",id,{name:c.querySelector(".nm").value,level:lv,sort:parseInt(c.querySelector(".so").value,10)||0}).then(function(){toast("تم الحفظ ✓");},fail); };});
+  });
+}
+if (S && C.apiKey && C.projectId) start();
+</script>
+</body>
+</html>
