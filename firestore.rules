@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only the admin (your login email). Change the email here if needed.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'youssef3brahim@gmail.com';
+    }
+
+    // Site content: everyone can read, only admin can change.
+    match /texts/{id}    { allow read: if true; allow write: if isAdmin(); }
+    match /projects/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /skills/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /posts/{id}    { allow read: if true; allow write: if isAdmin(); }
+    match /logos/{id}    { allow read: if true; allow write: if isAdmin(); }
+
+    // Project and logo images are stored as small compressed strings in Firestore
+    // (no Firebase Storage, so the free plan is enough). Everyone can read them.
+    match /images/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    // Site settings (maintenance mode and its message). Everyone can read, only admin can change.
+    match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // Visitor counter: visitors may only bump it by exactly 1 (first visitor creates it as 1).
+    match /stats/visits {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == resource.data.count + 1;
+      allow delete: if isAdmin();
+    }
+
+    // Contact messages: visitors can only ADD one (with size limits).
+    // Only the admin can read, mark as read, or delete.
+    match /messages/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name','email','message','lang','read','createdAt'])
+        && request.resource.data.name is string    && request.resource.data.name.size() > 0    && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string   && request.resource.data.email.size() > 2   && request.resource.data.email.size() <= 200
+        && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 4000
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
