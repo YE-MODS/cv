@@ -22,6 +22,16 @@ service cloud.firestore {
     // Site settings (maintenance mode and its message). Everyone can read, only admin can change.
     match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
 
+    // Post view counters: one document per post, holding only a number.
+    // Visitors may only bump it by exactly 1 (first view creates it as 1). The post
+    // document itself stays admin-only to write, so nothing else can be touched.
+    match /post_views/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      allow delete: if isAdmin();
+    }
+
     // Visitor counter: visitors may only bump it by exactly 1 (first visitor creates it as 1).
     match /stats/visits {
       allow read: if true;
