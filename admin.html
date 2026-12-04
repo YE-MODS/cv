@@ -5,20 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>لوحة التحكم</title>
+<script>try{if(localStorage.getItem("cv_theme")==="light")document.documentElement.className="light"}catch(e){}</script>
 <style>
 :root{--bg:#0e0f0c;--panel:#171913;--ink:#f1f0e8;--mute:#a2a597;--line:#2a2d23;--acc:#c8f031;--on:#0e0f0c;--bad:#ff6b5a}
+:root.light{--bg:#f3f0e6;--panel:#e9e5d6;--ink:#15160f;--mute:#5d5f50;--line:#d2cdb9;--acc:#ff5a2c;--on:#fff;--bad:#c0362a;--field:#fffdf7}
+:root{--field:#0b0c09}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;padding-bottom:5rem}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:.7rem 1rem;display:flex;align-items:center;gap:.6rem}
 header h1{font-size:1.1rem;flex:1}
 .wrap{max-width:760px;margin:0 auto;padding:1rem}
-nav{display:flex;gap:.3rem;padding:.7rem 1rem;border-bottom:1px solid var(--line);position:sticky;top:53px;background:var(--bg);z-index:4}
-nav button{flex:1;padding:.4rem .3rem;font-size:.9rem}
+nav{display:flex;gap:.3rem;padding:.7rem 1rem;border-bottom:1px solid var(--line);position:sticky;top:53px;background:var(--bg);z-index:4;flex-wrap:wrap}
+nav button{flex:1 1 28%;padding:.4rem .3rem;font-size:.85rem}
 button,.btn{font:inherit;font-weight:600;min-height:44px;padding:.4rem 1rem;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button.on,button.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
 button.del{color:var(--bad);border-color:var(--bad)}
 button:disabled{opacity:.5}
-input,textarea{width:100%;font:inherit;color:var(--ink);background:#0b0c09;border:1.5px solid var(--line);border-radius:10px;padding:.6rem .7rem;min-height:44px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:.6rem .7rem;min-height:44px}
 textarea{resize:vertical;min-height:80px}
 input:focus,textarea:focus{outline:none;border-color:var(--acc)}
 label{display:block;font-size:.85rem;color:var(--mute);margin:.6rem 0 .2rem}
@@ -37,10 +40,19 @@ label{display:block;font-size:.85rem;color:var(--mute);margin:.6rem 0 .2rem}
 a{color:var(--acc)}
 .pair{direction:ltr}
 .pair.ar{direction:rtl}
+.thumb{width:100%;max-height:170px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:.6rem;background:#0b0c09}
+.filerow{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.6rem}
+.file{position:relative;overflow:hidden;display:inline-grid;place-items:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#bell{background:var(--acc);color:var(--on);border-color:var(--acc);font-size:.9rem}
+.stat{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:.6rem .9rem;margin-bottom:1rem;font-size:.9rem}
+.stat b{color:var(--acc)}
+.hint{color:var(--mute);font-size:.82rem;margin-top:.3rem}
+@media(max-width:520px){header h1{font-size:.95rem;line-height:1.25}header button{padding:.35rem .55rem;font-size:.8rem}}
 </style>
 </head>
 <body>
-<header><h1>لوحة التحكم في الموقع</h1><button id="out" class="hide">خروج</button></header>
+<header><h1>لوحة التحكم في الموقع</h1><button id="bell" class="hide">إشعارات</button><button id="thm" aria-label="الوضع الليلي والنهاري">◐</button><button id="out" class="hide">خروج</button></header>
 
 <div id="login" class="wrap">
   <div class="card">
@@ -59,6 +71,9 @@ a{color:var(--acc)}
     <button data-t="texts">النصوص</button>
     <button data-t="projects">الأعمال</button>
     <button data-t="skills">المهارات</button>
+    <button data-t="posts">المقالات</button>
+    <button data-t="logos">الشعارات</button>
+    <button data-t="site">الموقع</button>
   </nav>
   <div class="wrap" id="view"></div>
 </div>
@@ -111,26 +126,38 @@ $("go").onclick = function(){
   $("lerr").textContent = "";
   login($("em").value.trim(),$("pw").value).then(start, function(){ $("lerr").textContent = "الإيميل أو الباسورد غلط."; });
 };
-$("out").onclick = function(){ localStorage.removeItem("cv_admin"); location.reload(); };
+$("out").onclick = function(){ stopPoll(); localStorage.removeItem("cv_admin"); location.reload(); };
+$("thm").onclick = function(){
+  var l = document.documentElement.classList.toggle("light");
+  localStorage.setItem("cv_theme", l ? "light" : "dark");
+};
 
 var tab = "messages";
 document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
   document.querySelectorAll("nav button").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); tab = b.dataset.t; render(); }; });
-function start(){ $("login").classList.add("hide"); $("app").classList.remove("hide"); $("out").classList.remove("hide"); render(); }
+function start(){ $("login").classList.add("hide"); $("app").classList.remove("hide"); $("out").classList.remove("hide"); render(); bellState(); startPoll(); }
 function render(){
   $("view").innerHTML = '<p class="meta">جارٍ التحميل…</p>';
-  ({messages:vMessages,texts:vTexts,projects:vProjects,skills:vSkills})[tab]().catch(function(e){
+  ({messages:vMessages,texts:vTexts,projects:vProjects,skills:vSkills,posts:vPosts,logos:vLogos,site:vSite})[tab]().catch(function(e){
     if (/no session/i.test(e.message)){ localStorage.removeItem("cv_admin"); location.reload(); return; }
     $("view").innerHTML = '<p class="meta">'+esc(e.message)+'</p>'; });
 }
 
 /* ---- messages ---- */
+function visitsNum(){
+  return token().then(function(t){ return fetch(BASE+"/stats/visits",{headers:{Authorization:"Bearer "+t}}); })
+    .then(function(r){ if(!r.ok) return null; return r.json(); })
+    .then(function(j){ return j&&j.fields&&j.fields.count ? parseInt(j.fields.count.integerValue||"0",10) : 0; })
+    .catch(function(){ return null; });
+}
 function vMessages(){
-  return listCol("messages").then(function(rows){
+  return Promise.all([listCol("messages"), visitsNum()]).then(function(res){
+    var rows = res[0], v = res[1];
     rows.sort(function(a,b){ return String(b.createdAt).localeCompare(String(a.createdAt)); });
     var n = rows.filter(function(r){return !r.read;}).length; $("cnt").textContent = n?"("+n+")":"";
-    if (!rows.length){ $("view").innerHTML='<p class="meta">مفيش رسائل لسه.</p>'; return; }
-    $("view").innerHTML = rows.map(function(r){
+    var stat = '<div class="stat"><span>زيارات الموقع: <b>'+(v==null?"—":Number(v).toLocaleString("ar-EG"))+'</b></span><span class="meta">مرة واحدة لكل زائر في اليوم</span></div>';
+    if (!rows.length){ $("view").innerHTML=stat+'<p class="meta">مفيش رسائل لسه.</p>'; return; }
+    $("view").innerHTML = stat + rows.map(function(r){
       var d = r.createdAt ? new Date(r.createdAt).toLocaleString("ar-EG") : "";
       return '<div class="card msg" data-id="'+esc(r.id)+'"><h3>'+esc(r.name)+(r.read?'':'<span class="new">جديدة</span>')+'</h3>'+
         '<div class="meta">'+d+' · <span dir="ltr">'+esc(r.email)+'</span></div><p>'+esc(r.message)+'</p>'+
@@ -167,6 +194,38 @@ function vTexts(){
 }
 
 /* ---- projects ---- */
+function imgDataUrl(file, maxW){
+  return new Promise(function(res,rej){
+    var fr = new FileReader();
+    fr.onerror = function(){ rej(new Error("read")); };
+    fr.onload = function(){
+      var im = new Image();
+      im.onerror = function(){ rej(new Error("decode")); };
+      im.onload = function(){
+        var w = im.width, h = im.height;
+        if (w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(im, 0, 0, w, h);
+        var out = cv.toDataURL("image/webp", 0.82);
+        if (out.indexOf("data:image/webp") !== 0) out = cv.toDataURL("image/jpeg", 0.82);
+        res({ data: out, w: w, h: h });
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function shrink(file){
+  var sizes = [1200, 900, 640];
+  return imgDataUrl(file, sizes[0]).then(function(o){
+    var i = 0;
+    function step(){
+      if (o.data.length <= 800000 || i >= sizes.length - 1) return o;
+      i++; return imgDataUrl(file, sizes[i]).then(function(n){ o = n; return step(); });
+    }
+    return step();
+  });
+}
 function vProjects(){
   return listCol("projects").then(function(rows){
     rows.sort(bySort);
@@ -175,11 +234,42 @@ function vProjects(){
       return '<div class="card" data-id="'+esc(r.id)+'"><div class="two"><div><label>العنوان (عربي)</label><input class="ta" value="'+esc(r.title_ar)+'"></div><div><label>Title (English)</label><input class="te" dir="ltr" value="'+esc(r.title_en)+'"></div></div>'+
       '<label>الوصف (عربي)</label><textarea class="da" rows="3">'+esc(r.desc_ar)+'</textarea><label>Description (English)</label><textarea class="de" dir="ltr" rows="3">'+esc(r.desc_en)+'</textarea>'+
       '<label>الترتيب (رقم أصغر يظهر الأول)</label><input class="so" type="number" inputmode="numeric" value="'+(r.sort||0)+'" style="max-width:120px">'+
+      '<label>صورة العمل</label><img class="thumb" alt="" hidden>'+
+      '<div class="filerow"><label class="file btn"><span>اختيار صورة</span><input type="file" accept="image/*" class="fi"></label><button class="del hide" data-a="imgdel">شيل الصورة</button><span class="meta sz"></span></div>'+
+      '<p class="hint">الصورة بتتصغّر لوحدها وتتخزن في Firestore، فمش محتاج تفعيل خطة مدفوعة.</p>'+
       '<div class="row"><button class="pri" data-a="s">حفظ</button><button class="del" data-a="d">حذف</button></div></div>'; }).join("");
+
     $("add").onclick = function(){ addDoc("projects",{sort:rows.length+1,title_ar:"عمل جديد",title_en:"New project",desc_ar:"",desc_en:""}).then(render,fail); };
     if ($("seed")) $("seed").onclick = function(){ Promise.all(DEF.projects.map(function(p){ return addDoc("projects",p); })).then(render,fail); };
+
+    $("view").querySelectorAll(".card").forEach(function(c){
+      var id = c.dataset.id, im = c.querySelector(".thumb"), sz = c.querySelector(".sz"), dl = c.querySelector('[data-a="imgdel"]');
+      fs("GET","/images/"+encodeURIComponent(id)).then(function(j){
+        var d = j.fields && j.fields.data ? j.fields.data.stringValue : "";
+        if (!d) return; im.src = d; im.hidden = false; dl.classList.remove("hide");
+      }).catch(function(){});
+      c.querySelector(".fi").onchange = function(){
+        var f = this.files && this.files[0]; if (!f) return;
+        sz.textContent = "جارٍ تجهيز الصورة…";
+        shrink(f).then(function(o){
+          if (o.data.length > 900000){ sz.textContent=""; toast("الصورة لسه كبيرة بعد التصغير. جرّب صورة أصغر.",true); return; }
+          return setDoc("images", id, { data: o.data, w: o.w, h: o.h }).then(function(){
+            im.src = o.data; im.hidden = false; dl.classList.remove("hide");
+            sz.textContent = "اتحفظت ✓ " + Math.round(o.data.length/1024) + " كيلوبايت · " + o.w + "×" + o.h;
+            toast("تم حفظ الصورة ✓");
+          });
+        }).catch(function(){ sz.textContent=""; toast("مش قادر أقرا الصورة دي. جرّب صورة تانية (JPG أو PNG).",true); });
+      };
+      dl.onclick = function(){
+        if (!confirm("تشيل صورة العمل دي؟")) return;
+        delDoc("images", id).then(function(){ toast("اتشالت"); }, function(){});
+        im.hidden = true; im.removeAttribute("src"); dl.classList.add("hide"); sz.textContent = "";
+      };
+    });
+
     $("view").querySelectorAll(".card button").forEach(function(b){ b.onclick=function(){
       var c=b.closest(".card"), id=c.dataset.id;
+      if (b.dataset.a==="imgdel") return;
       if (b.dataset.a==="d"){ if(!confirm("تحذف العمل ده؟")) return; delDoc("projects",id).then(function(){toast("اتحذف");render();},fail); return; }
       setDoc("projects",id,{title_ar:c.querySelector(".ta").value,title_en:c.querySelector(".te").value,desc_ar:c.querySelector(".da").value,desc_en:c.querySelector(".de").value,sort:parseInt(c.querySelector(".so").value,10)||0}).then(function(){toast("تم الحفظ ✓");},fail); };});
   });
@@ -204,6 +294,175 @@ function vSkills(){
       setDoc("skills",id,{name:c.querySelector(".nm").value,level:lv,sort:parseInt(c.querySelector(".so").value,10)||0}).then(function(){toast("تم الحفظ ✓");},fail); };});
   });
 }
+/* ---- posts (tips / blog) ---- */
+function vPosts(){
+  return listCol("posts").then(function(rows){
+    rows.sort(function(a,b){ return String(b.date||"").localeCompare(String(a.date||"")); });
+    var top = '<div class="row" style="margin:0 0 1rem"><button class="pri" id="add">+ مقال جديد</button></div>';
+    $("view").innerHTML = top + (rows.length ? rows.map(function(r){
+      return '<div class="card" data-id="'+esc(r.id)+'"><div class="two"><div><label>العنوان (عربي)</label><input class="ta" value="'+esc(r.title_ar)+'"></div><div><label>Title (English)</label><input class="te" dir="ltr" value="'+esc(r.title_en)+'"></div></div>'+
+      '<label>النص (عربي)</label><textarea class="ba" rows="6">'+esc(r.body_ar)+'</textarea>'+
+      '<label>Text (English)</label><textarea class="be" dir="ltr" rows="6">'+esc(r.body_en)+'</textarea>'+
+      '<div class="two"><div><label>التاريخ</label><input class="dt" type="date" dir="ltr" value="'+esc(String(r.date||"").slice(0,10))+'"></div><div><label>الترتيب</label><input class="so" type="number" inputmode="numeric" value="'+(r.sort||0)+'"></div></div>'+
+      '<label style="display:flex;gap:.5rem;align-items:center;margin-top:.7rem;color:var(--ink)"><input type="checkbox" class="pb" style="width:22px;height:22px;min-height:0" '+(r.published===false?'':'checked')+'> منشور على الموقع</label>'+
+      '<div class="row"><button class="pri" data-a="s">حفظ</button><button class="del" data-a="d">حذف</button></div></div>';
+    }).join("") : '<p class="meta">مفيش مقالات لسه. اضغط «+ مقال جديد».</p>');
+
+    $("add").onclick = function(){
+      addDoc("posts",{ title_ar:"مقال جديد", title_en:"New post", body_ar:"", body_en:"", date:new Date().toISOString().slice(0,10), sort:rows.length+1, published:true }).then(render,fail);
+    };
+    $("view").querySelectorAll(".card button[data-a]").forEach(function(b){ b.onclick = function(){
+      var c = b.closest(".card"), id = c.dataset.id;
+      if (b.dataset.a==="d"){ if(!confirm("تحذف المقال ده؟")) return; delDoc("posts",id).then(function(){toast("اتحذف");render();},fail); return; }
+      setDoc("posts",id,{ title_ar:c.querySelector(".ta").value, title_en:c.querySelector(".te").value, body_ar:c.querySelector(".ba").value, body_en:c.querySelector(".be").value, date:c.querySelector(".dt").value, sort:parseInt(c.querySelector(".so").value,10)||0, published:c.querySelector(".pb").checked }).then(function(){toast("تم الحفظ ✓");},fail);
+    };});
+  });
+}
+
+/* ---- logos (clients / tools) ---- */
+function vLogos(){
+  return listCol("logos").then(function(rows){
+    rows.sort(bySort);
+    var top = '<div class="row" style="margin:0 0 1rem"><button class="pri" id="add">+ شعار جديد</button></div>';
+    $("view").innerHTML = top + (rows.length ? rows.map(function(r){
+      return '<div class="card" data-id="'+esc(r.id)+'"><div class="two"><div><label>الاسم</label><input class="nm" value="'+esc(r.name)+'"></div><div><label>الترتيب</label><input class="so" type="number" inputmode="numeric" value="'+(r.sort||0)+'"></div></div>'+
+      '<label>الصورة (اختياري — من غير صورة يظهر الاسم بس)</label><img class="thumb" alt="" '+(r.img?'src="'+esc(r.img)+'"':'hidden')+'>'+
+      '<div class="filerow"><label class="file btn"><span>اختيار صورة</span><input type="file" accept="image/*" class="fi"></label><button class="del '+(r.img?'':'hide')+'" data-a="imgdel">شيل الصورة</button><span class="meta sz"></span></div>'+
+      '<p class="hint">الشعار الأفضل يكون مربع أو عريض بخلفية شفافة (PNG).</p>'+
+      '<div class="row"><button class="pri" data-a="s">حفظ</button><button class="del" data-a="d">حذف</button></div></div>';
+    }).join("") : '<p class="meta">مفيش شعارات لسه. اضغط «+ شعار جديد».</p>');
+
+    $("add").onclick = function(){ addDoc("logos",{ name:"شعار جديد", sort:rows.length+1 }).then(render,fail); };
+
+    $("view").querySelectorAll(".card").forEach(function(c){
+      var id = c.dataset.id, im = c.querySelector(".thumb"), sz = c.querySelector(".sz"), dl = c.querySelector('[data-a="imgdel"]');
+      c.querySelector(".fi").onchange = function(){
+        var f = this.files && this.files[0]; if (!f) return;
+        sz.textContent = "جارٍ تجهيز الصورة…";
+        imgDataUrl(f, 320).then(function(o){
+          if (o.data.length > 150000){ sz.textContent=""; toast("الصورة كبيرة. جرّب صورة أصغر أو PNG أبسط.",true); return; }
+          return setDoc("logos", id, { img:o.data }).then(function(){
+            im.src = o.data; im.hidden = false; dl.classList.remove("hide");
+            sz.textContent = "اتحفظت ✓ " + Math.round(o.data.length/1024) + " كيلوبايت";
+            toast("تم حفظ الشعار ✓");
+          });
+        }).catch(function(){ sz.textContent=""; toast("مش قادر أقرا الصورة دي.",true); });
+      };
+      dl.onclick = function(){
+        if (!confirm("تشيل صورة الشعار دي؟")) return;
+        setDoc("logos", id, { img:"" }).then(function(){ toast("اتشالت"); }, fail);
+        im.hidden = true; im.removeAttribute("src"); dl.classList.add("hide"); sz.textContent = "";
+      };
+    });
+
+    $("view").querySelectorAll(".card button[data-a]").forEach(function(b){ b.onclick = function(){
+      var c = b.closest(".card"), id = c.dataset.id;
+      if (b.dataset.a==="imgdel") return;
+      if (b.dataset.a==="d"){ if(!confirm("تحذف الشعار ده؟")) return; delDoc("logos",id).then(function(){toast("اتحذف");render();},fail); return; }
+      setDoc("logos",id,{ name:c.querySelector(".nm").value, sort:parseInt(c.querySelector(".so").value,10)||0 }).then(function(){toast("تم الحفظ ✓");},fail);
+    };});
+  });
+}
+
+/* ---- site settings: maintenance mode ---- */
+function vSite(){
+  return fs("GET","/settings/site").catch(function(){ return {}; }).then(function(j){
+    var f = (j && j.fields) || {};
+    var on = !!(f.maintenance && f.maintenance.booleanValue === true);
+    var ar = f.msg_ar ? f.msg_ar.stringValue : "";
+    var en = f.msg_en ? f.msg_en.stringValue : "";
+    $("view").innerHTML =
+      '<div class="card"><h3>وضع التحديث</h3>'+
+      '<p class="meta">لما يكون شغال، الزوار بيشوفوا صفحة تحديث بدل الموقع. لوحة التحكم دي بتفضل شغالة عادي، وصفحات المقالات كمان بتظهر فيها رسالة التحديث.</p>'+
+      '<label style="display:flex;gap:.5rem;align-items:center;margin-top:.9rem;color:var(--ink);font-size:1rem"><input type="checkbox" id="mton" style="width:22px;height:22px;min-height:0" '+(on?'checked':'')+'> الموقع تحت التحديث دلوقتي</label>'+
+      '<label>الرسالة (عربي)</label><textarea id="mtar" rows="3" placeholder="بحدّث الموقع وهيرجع قريب. آسف على الإزعاج.">'+esc(ar)+'</textarea>'+
+      '<label>Message (English)</label><textarea id="mten" dir="ltr" rows="3" placeholder="I am updating the site and will be back shortly.">'+esc(en)+'</textarea>'+
+      '<div class="row"><button class="pri" id="mtsave">حفظ</button></div>'+
+      '<p class="hint">الحفظ بيأثر على الموقع فورًا للزوار الجدد. لو سبت الرسالة فاضية، بيظهر نص افتراضي.</p></div>';
+    $("mtsave").onclick = function(){
+      setDoc("settings","site",{ maintenance: $("mton").checked, msg_ar: $("mtar").value, msg_en: $("mten").value })
+        .then(function(){ toast($("mton").checked ? "وضع التحديث اتفعّل" : "الموقع رجع شغال"); }, fail);
+    };
+  });
+}
+
+/* ---- live notifications for new messages ---- */
+function authFetch(path, opts){
+  return token().then(function(t){
+    opts = opts || {};
+    opts.headers = Object.assign({Authorization:"Bearer "+t}, opts.headers||{});
+    return fetch(BASE+path, opts);
+  });
+}
+function aggUnread(){
+  var body = { structuredAggregationQuery: {
+    structuredQuery: {
+      from: [{ collectionId: "messages" }],
+      where: { fieldFilter: { field: { fieldPath: "read" }, op: "EQUAL", value: { booleanValue: false } } }
+    },
+    aggregations: [{ alias: "unread", count: {} }]
+  } };
+  return authFetch(":runAggregationQuery", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) })
+    .then(function(r){ return r.text().then(function(x){ if(!r.ok) throw new Error("agg"); return x?JSON.parse(x):[]; }); })
+    .then(function(j){
+      var row = (j && j[0]) || {}, af = (row.result && row.result.aggregateFields) || {};
+      return af.unread ? parseInt(af.unread.integerValue || "0", 10) : 0;
+    });
+}
+function chime(){
+  try{
+    var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    var ac = new A();
+    [880, 1180].forEach(function(f, i){
+      var o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i*0.18;
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.34);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + 0.4);
+    });
+    setTimeout(function(){ try{ ac.close(); }catch(e){} }, 1500);
+  }catch(e){}
+}
+function ping(k){
+  chime();
+  try{
+    if ("Notification" in window && Notification.permission === "granted"){
+      new Notification("رسالة جديدة على موقعك", { body: k === 1 ? "وصلتك رسالة جديدة." : "وصلتك " + k + " رسائل جديدة.", tag: "cv-msg", renotify: true });
+    }
+  }catch(e){}
+}
+var pollId = null, lastUnread = null;
+function pollUnread(){
+  aggUnread().catch(function(){
+    // fallback if the cheap count query is unavailable: count the list instead
+    return listCol("messages").then(function(rows){ return rows.filter(function(r){ return !r.read; }).length; });
+  }).then(function(n){
+    $("cnt").textContent = n ? "("+n+")" : "";
+    document.title = (n ? "("+n+") " : "") + "لوحة التحكم";
+    if (lastUnread !== null && n > lastUnread){
+      ping(n - lastUnread);
+      if (tab === "messages") render();
+    }
+    lastUnread = n;
+  }).catch(function(){});
+}
+function startPoll(){ stopPoll(); pollUnread(); pollId = setInterval(pollUnread, 45000); }
+function stopPoll(){ if (pollId){ clearInterval(pollId); pollId = null; } }
+function bellState(){
+  var b = $("bell");
+  if (!("Notification" in window) || Notification.permission !== "default") b.classList.add("hide");
+  else b.classList.remove("hide");
+}
+$("bell").onclick = function(){
+  if (!("Notification" in window)){ toast("المتصفح ده مش بيدعم الإشعارات", true); return; }
+  Notification.requestPermission().then(function(p){
+    bellState();
+    if (p === "granted"){ toast("الإشعارات اتفعّلت ✓"); ping(0); }
+    else toast("المتصفح رفض الإشعارات. تقدر تسمح بيها من إعدادات الموقع.", true);
+  });
+};
+
 if (S && C.apiKey && C.projectId) start();
 </script>
 </body>
