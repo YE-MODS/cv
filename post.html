@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post · Youssef Ebrahim</title>
+  <meta name="description" content="Notes on programming by Youssef Ebrahim.">
+  <link rel="canonical" href="https://ye-mods.github.io/cv/post.html">
+  <meta name="theme-color" content="#0e0f0c">
+  <meta name="robots" content="index,follow">
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Youssef Ebrahim">
+  <meta property="og:title" content="Post · Youssef Ebrahim">
+  <meta property="og:description" content="Notes on programming by Youssef Ebrahim.">
+  <meta property="og:image" content="https://ye-mods.github.io/cv/images/profile.jpg">
+  <meta property="og:image:width" content="932">
+  <meta property="og:image:height" content="957">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e0f0c'/%3E%3Cpath d='M9 9l7 8 7-8M16 17v7' stroke='%23c8f031' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html" aria-label="Youssef Ebrahim">ye<span>/</span></a>
+  <div class="tools">
+    <button id="lang" type="button" aria-label="Switch language">AR</button>
+    <button id="theme" type="button" aria-label="Toggle dark and light mode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <article class="postpage">
+    <a class="back" href="index.html#tips" id="backlink"><span id="backtxt">← All posts</span></a>
+    <p class="meta-line" id="pdate"></p>
+    <h1 id="ptitle">…</h1>
+    <div class="pbody" id="pbody"></div>
+    <p class="meta-line" id="pstatus"></p>
+  </article>
+</main>
+
+<footer class="foot"><span>© <span id="year">2026</span> Youssef Ebrahim</span><a href="index.html" id="home">Home</a></footer>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var C = window.FIREBASE || {};
+  var root = document.documentElement;
+  var lang = localStorage.getItem("lang") || ((navigator.language || "").slice(0, 2) === "ar" ? "ar" : "en");
+  var T = {
+    en: { back: "← All posts", home: "Home", notfound: "This post is not available.", loading: "Loading…", maint: "The site is being updated and will be back shortly." },
+    ar: { back: "← كل المقالات", home: "الرئيسية", notfound: "المقال ده مش موجود.", loading: "جارٍ التحميل…", maint: "الموقع تحت التحديث وهيرجع قريب." }
+  };
+  var post = null, state = "loading", id = new URLSearchParams(location.search).get("id");
+  function $(x){ return document.getElementById(x); }
+  function txt(v){ return v && v.stringValue !== undefined ? v.stringValue : ""; }
+
+  function paint(){
+    var ar = lang === "ar";
+    $("lang").textContent = ar ? "EN" : "AR";
+    $("backtxt").textContent = T[lang].back;
+    $("home").textContent = T[lang].home;
+    $("backlink").href = "index.html#tips";
+    if (state === "ok"){
+      var title = (ar ? post.title_ar : post.title_en) || post.title_ar || post.title_en || "";
+      var body = (ar ? post.body_ar : post.body_en) || post.body_ar || post.body_en || "";
+      $("ptitle").textContent = title;
+      $("pbody").textContent = body;
+      $("pdate").textContent = post.date ? fmt(post.date) : "";
+      $("pstatus").textContent = "";
+      document.title = title + " · Youssef Ebrahim";
+    } else if (state === "maint"){
+      $("ptitle").textContent = ar ? "الموقع تحت التحديث" : "Site under maintenance";
+      $("pbody").textContent = T[lang].maint;
+      $("pdate").textContent = ""; $("pstatus").textContent = "";
+      document.title = (ar ? "الموقع تحت التحديث" : "Site under maintenance") + " · Youssef Ebrahim";
+    } else if (state === "notfound"){
+      $("ptitle").textContent = T[lang].notfound;
+      $("pbody").textContent = ""; $("pdate").textContent = ""; $("pstatus").textContent = "";
+      document.title = T[lang].notfound + " · Youssef Ebrahim";
+    } else {
+      $("ptitle").textContent = T[lang].loading;
+      $("pbody").textContent = "";
+    }
+  }
+  function fmt(d){
+    var t = new Date(d);
+    if (isNaN(t.getTime())) return String(d);
+    try { return t.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { year: "numeric", month: "long", day: "numeric" }); }
+    catch(e){ return String(d).slice(0, 10); }
+  }
+  function meta(attr, key, val){
+    var s = document.querySelector("meta[" + attr + "='" + key + "']");
+    if (!s){ s = document.createElement("meta"); s.setAttribute(attr, key); document.head.appendChild(s); }
+    s.setAttribute("content", val);
+  }
+  function metaAfterLoad(){
+    var ar = lang === "ar";
+    var title = (ar ? post.title_ar : post.title_en) || post.title_ar || post.title_en || "";
+    var body = (ar ? post.body_ar : post.body_en) || post.body_ar || post.body_en || "";
+    var desc = body.replace(/\s+/g, " ").trim().slice(0, 160);
+    var url = "https://ye-mods.github.io/cv/post.html?id=" + encodeURIComponent(id);
+    meta("property", "og:title", title + " · Youssef Ebrahim");
+    meta("property", "og:description", desc);
+    meta("property", "og:url", url);
+    meta("name", "twitter:title", title + " · Youssef Ebrahim");
+    meta("name", "twitter:description", desc);
+    var can = document.querySelector("link[rel='canonical']");
+    if (can) can.setAttribute("href", url);
+    var d = document.querySelector("meta[name='description']");
+    if (d) d.setAttribute("content", desc);
+    var ld = document.createElement("script");
+    ld.type = "application/ld+json";
+    ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "BlogPosting", headline: title, datePublished: String(post.date || "").slice(0, 10), inLanguage: ar ? "ar" : "en", author: { "@type": "Person", name: "Youssef Ebrahim" }, mainEntityOfPage: url, description: desc });
+    document.head.appendChild(ld);
+  }
+  function get(path){
+    return fetch("https://firestore.googleapis.com/v1/projects/" + C.projectId + "/databases/(default)/documents" + path + "?key=" + encodeURIComponent(C.apiKey))
+      .then(function(r){ if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+
+  $("year").textContent = new Date().getFullYear();
+  $("lang").onclick = function(){ lang = lang === "ar" ? "en" : "ar"; localStorage.setItem("lang", lang); root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr"; paint(); if (state === "ok") metaAfterLoad(); };
+  $("theme").onclick = function(){ var t = root.dataset.theme === "dark" ? "light" : "dark"; root.dataset.theme = t; localStorage.setItem("theme", t); };
+
+  root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr";
+  paint();
+
+  if (!C.apiKey || !C.projectId){ state = "notfound"; paint(); return; }
+  get("/settings/site").then(function(j){
+    var f = (j && j.fields) || {};
+    if (f.maintenance && f.maintenance.booleanValue === true){ state = "maint"; paint(); return; }
+    if (!id){ state = "notfound"; paint(); return; }
+    return get("/posts/" + encodeURIComponent(id)).then(function(p){
+      if (!p || !p.fields || (p.fields.published && p.fields.published.booleanValue === false)){ state = "notfound"; paint(); return; }
+      post = { title_ar: txt(p.fields.title_ar), title_en: txt(p.fields.title_en), body_ar: txt(p.fields.body_ar), body_en: txt(p.fields.body_en), date: txt(p.fields.date) };
+      state = "ok"; paint(); metaAfterLoad();
+    });
+  }).catch(function(){ if (state !== "maint"){ state = "notfound"; paint(); } });
+})();
+</script>
+</body>
+</html>
