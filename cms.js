@@ -82,5 +82,11 @@
       }
     }
     setLang(lang);
+    // safety: reveal anything already on screen if the scroll observer has not fired yet
+    setTimeout(function(){
+      document.querySelectorAll(".bento .tile:not(.in)").forEach(function(t){
+        var r = t.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0) t.classList.add("in");
+      });
+    }, 1200);
   }).catch(function(){});
 })();
